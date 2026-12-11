@@ -1,6 +1,6 @@
 {
   "_help": "Copy this file to config.json and change what you need. Leave Domain blank for workgroup VMs.",
-  "DataRoot": "D:\\HyperVKit",
+  "DataRoot": "",
   "IsoPath": "",
   "NamePrefix": "W11-",
   "SwitchName": "",

@@ -1,5 +1,5 @@
 <#
-  Register-Win11Tasks.ps1 - ONE-TIME, run elevated, with the kit in a folder under C:\Program Files.
+  Register-Win11Tasks.ps1 - ONE-TIME, run elevated, with the kit in <DataRoot>\Kit (or under C:\Program Files).
   Registers two scheduled tasks that run with highest privileges as you, so a build starts with no UAC prompt
   (the MCP utility needs this):
      \HyperVKit\New Win11 VM     -> New-Win11Vm.ps1
@@ -18,12 +18,21 @@ try {
     $ps   = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
     $kit  = $PSScriptRoot
     $icacls = 'C:\Windows\System32\icacls.exe'
-    if (-not $kit.StartsWith('C:\Program Files\', [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Move the kit under C:\Program Files first (it is in $kit). Elsewhere, a program running as you could swap the folder."
-    }
     . (Join-Path $kit 'lib\Config.ps1')
     $data = (Get-KitConfig $kit).DataRoot.TrimEnd('\')
     if ($data.Length -le 2) { throw 'DataRoot must be a folder, not a whole drive.' }
+    if (-not ($kit.StartsWith("$data\", [StringComparison]::OrdinalIgnoreCase) -or
+              $kit.StartsWith('C:\Program Files\', [StringComparison]::OrdinalIgnoreCase))) {
+        throw "Put the kit in $data\Kit first (it is in $kit). Elsewhere, a program running as you could swap the folder."
+    }
+    # nobody but administrators may be able to remove folders from the folder above DataRoot
+    $above = Split-Path $data -Parent
+    $mine  = @('S-1-1-0', 'S-1-5-11', 'S-1-5-32-545', [Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    $loose = (Get-Acl -LiteralPath $above).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | Where-Object {
+        $_.AccessControlType -eq 'Allow' -and $mine -contains $_.IdentityReference.Value -and
+        -not ($_.PropagationFlags -band [Security.AccessControl.PropagationFlags]::InheritOnly) -and
+        ($_.FileSystemRights -band [Security.AccessControl.FileSystemRights]::DeleteSubdirectoriesAndFiles) }
+    if ($loose) { throw "$above lets you delete or rename folders in it. Use a DataRoot at the top of a drive, for example D:\HyperVKit." }
     function Invoke-Icacls { & $icacls @args /Q | Out-Null; if ($LASTEXITCODE -ne 0) { throw "icacls failed: $args" } }
     # owner = Administrators, so that you (not elevated) cannot hand yourself write access back
     function Lock-Folder([string]$dir) {
@@ -39,7 +48,9 @@ try {
     New-Item -ItemType Directory -Path $data -Force | Out-Null
     Invoke-Icacls $data /setowner '*S-1-5-32-544'
     Lock-Folder $data
-    foreach ($d in '_ISO', '_Apps', '_Base', '_Updates') {
+    # VMs is created but never reset: Hyper-V puts its own permissions on VM files
+    New-Item -ItemType Directory -Path (Join-Path $data 'VMs') -Force | Out-Null
+    foreach ($d in 'ISO', 'Apps', 'Base', 'Updates') {
         $p = Join-Path $data $d
         New-Item -ItemType Directory -Path $p -Force | Out-Null
         Invoke-Icacls $p /reset /T

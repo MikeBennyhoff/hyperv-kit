@@ -17,14 +17,26 @@ through MCP. PowerShell and Python, MIT license.
 - For the MCP server: Python 3.11+ and your user in **Hyper-V Administrators**
 
 ## Set up
-Unzip the release into `C:\Program Files\HyperVKit` (needs administrator rights) and run these from there.
+Everything lives in one folder, by default `D:\HyperVKit` (`C:\HyperVKit` if there is no D:). Unzip the release into
+its `Kit` subfolder and run these from there:
+
+```
+D:\HyperVKit\
+  Kit\       the scripts, config.json and saved sign-ins
+  ISO\       your Windows 11 ISO
+  Updates\   downloaded updates
+  Apps\      app installers
+  Base\      patched base disks
+  VMs\       the virtual machines
+```
+
 `config.json` is edited from an elevated editor once the tasks are registered.
 
 ```powershell
 Copy-Item .\config.example.json .\config.json
 ```
 
-Edit `config.json`, put the ISO in `DataRoot\_ISO`, then register the build tasks once from an **elevated** PowerShell:
+Edit `config.json`, put the ISO in `DataRoot\ISO`, then register the build tasks once from an **elevated** PowerShell:
 
 ```powershell
 powershell.exe -ExecutionPolicy Bypass -File .\Register-Win11Tasks.ps1
@@ -56,8 +68,8 @@ Claude Code), `bare`. Building a VM downloads and installs these products; their
 ## Settings
 | Setting | Default | Meaning |
 |---|---|---|
-| `DataRoot` | `D:\HyperVKit` (`C:\` if there is no D:) | VMs, base disks, updates, app installers |
-| `IsoPath` | newest `Win11*.iso` in `DataRoot\_ISO` | Your Windows 11 ISO |
+| `DataRoot` | the folder above `Kit`, else `D:\HyperVKit` | ISO, Updates, Apps, Base and VMs |
+| `IsoPath` | newest `Win11*.iso` in `DataRoot\ISO` | Your Windows 11 ISO |
 | `NamePrefix` | `W11-` | VMs are named `W11-01`, `W11-02`, ... |
 | `SwitchName` | first External switch | |
 | `Domain` | blank (workgroup) | Active Directory domain to join. The PC must be a member and you need the right to create computer accounts |
@@ -72,6 +84,10 @@ not trust.
 ## What every VM gets
 Remote Desktop on, no sleep, minimum telemetry, ads and tips off, consumer apps removed (Xbox, Teams, Solitaire
 and similar), a black desktop, file extensions shown.
+
+## Known limit
+After a build, Windows may still offer a newer feature version (for example 26H2), new Defender definitions, or ask
+for a restart. `verify_vm` reports these as pending; the kit does not install a feature upgrade.
 
 ## Security
 - `Register-Win11Tasks.ps1` lets you start a build with no UAC prompt. It locks the kit folder and `DataRoot` so

@@ -72,7 +72,7 @@ try {
 # ---------- preflight ----------
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) { throw 'Run this from an ELEVATED PowerShell (Run as administrator).' }
-if (-not (Test-Path $IsoPath)) { throw "ISO not found: $IsoPath. Download Windows 11 from Microsoft and put it in $($Cfg.DataRoot)\_ISO, or set IsoPath in config.json." }
+if (-not (Test-Path $IsoPath)) { throw "ISO not found: $IsoPath. Download Windows 11 from Microsoft and put it in $($Cfg.DataRoot)\ISO, or set IsoPath in config.json." }
 
 if (-not $VMName) {
     # A name is taken by a VM here, or (domain) by an AD computer that has actually joined (an OS is recorded).

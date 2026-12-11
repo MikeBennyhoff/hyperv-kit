@@ -48,7 +48,7 @@ function Find-Win11Updates([int]$Build) {
     [pscustomobject]@{ Release = $rel; Updates = $out }
 }
 
-# Downloads into <DataRoot>\_Updates\<KB>\ (cached). Verifies the SHA1 that Microsoft puts in each .msu file name.
+# Downloads into <DataRoot>\Updates\<KB>\ (cached). Verifies the SHA1 that Microsoft puts in each .msu file name.
 function Save-Win11Update($Update, [string]$UpdatesRoot) {
     $dir = Join-Path $UpdatesRoot $Update.KB
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -67,7 +67,7 @@ function Save-Win11Update($Update, [string]$UpdatesRoot) {
     $target.FullName
 }
 
-# ---------- app cache: <DataRoot>\_Apps ----------
+# ---------- app cache: <DataRoot>\Apps ----------
 # SSMS 22 offline layout, PowerShell 7, Git, Notepad++, and (profile "ai") Claude desktop and Claude Code.
 # Downloads only what is asked for and missing (-Refresh re-downloads the installers).
 function Update-Win11AppCache {

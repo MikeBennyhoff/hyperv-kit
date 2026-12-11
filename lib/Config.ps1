@@ -2,8 +2,8 @@
 # config.json is optional: without it the defaults below apply. Start from config.example.json.
 function Get-KitConfig([string]$KitRoot) {
     $c = [ordered]@{
-        DataRoot           = $(if (Test-Path -LiteralPath 'D:\') { 'D:\HyperVKit' } else { 'C:\HyperVKit' })     # VMs, base disks, updates and app installers go under here
-        IsoPath            = ''                 # your Windows 11 ISO; blank = newest Win11*.iso in DataRoot\_ISO
+        DataRoot           = ''                 # the one folder for ISO, Updates, Apps, Base and VMs; blank = see below
+        IsoPath            = ''                 # your Windows 11 ISO; blank = newest Win11*.iso in DataRoot\ISO
         Edition            = 'Windows 11 Pro'
         NamePrefix         = 'W11-'
         SwitchName         = ''                 # blank = first External switch
@@ -27,13 +27,18 @@ function Get-KitConfig([string]$KitRoot) {
         }
     }
     if ($c.NamePrefix -notmatch '^[A-Za-z0-9-]{1,12}$') { throw 'config.json: NamePrefix must be 1-12 letters, digits or hyphens.' }
-    $c.VmRoot      = $c.DataRoot.TrimEnd('\')
-    $c.BaseRoot    = Join-Path $c.DataRoot '_Base'
-    $c.UpdatesRoot = Join-Path $c.DataRoot '_Updates'
-    $c.AppsRoot    = Join-Path $c.DataRoot '_Apps'
+    # blank DataRoot: the folder above the kit when the kit folder is named Kit, else <D: or C:>\HyperVKit
+    if (-not $c.DataRoot) {
+        $c.DataRoot = if ((Split-Path $KitRoot -Leaf) -eq 'Kit') { Split-Path $KitRoot -Parent }
+                      elseif (Test-Path -LiteralPath 'D:\') { 'D:\HyperVKit' } else { 'C:\HyperVKit' }
+    }
+    $c.VmRoot      = Join-Path $c.DataRoot 'VMs'
+    $c.BaseRoot    = Join-Path $c.DataRoot 'Base'
+    $c.UpdatesRoot = Join-Path $c.DataRoot 'Updates'
+    $c.AppsRoot    = Join-Path $c.DataRoot 'Apps'
     if (-not $c.IsoPath) {
-        $iso = Get-ChildItem -LiteralPath (Join-Path $c.DataRoot '_ISO') -Filter 'Win11*.iso' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-        $c.IsoPath = if ($iso) { $iso.FullName } else { Join-Path $c.DataRoot '_ISO\Win11.iso' }
+        $iso = Get-ChildItem -LiteralPath (Join-Path $c.DataRoot 'ISO') -Filter 'Win11*.iso' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        $c.IsoPath = if ($iso) { $iso.FullName } else { Join-Path $c.DataRoot 'ISO\Win11.iso' }
     }
     if (-not $c.DomainAdminUser) { $c.DomainAdminUser = $env:USERNAME }
     $c.Workgroup = -not $c.Domain
