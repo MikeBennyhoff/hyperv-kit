@@ -1,5 +1,10 @@
 # Hyper-V Kit
 
+**What it does:** Unattended, patched Windows 11 lab VMs on Hyper-V, with an MCP server for AI assistants.  
+**Who it is for:** DBAs, developers and IT staff who build test machines.  
+**Install:** unzip the download from the [Releases page](https://github.com/MikeBennyhoff/hyperv-kit/releases) into `D:\HyperVKit\Kit`; see [Set up](#set-up).  
+**More:** [Free tools](https://bps-corp.com/Free/Tools). SQL Server audits, monitoring and AI tools: [Bennyhoff Products and Services](https://bps-corp.com).
+
 Build patched Windows 11 Pro lab VMs on Hyper-V with one command, and let an AI assistant check and operate them
 through MCP. PowerShell and Python, MIT license.
 
