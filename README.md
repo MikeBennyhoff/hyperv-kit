@@ -94,6 +94,10 @@ and similar), a black desktop, file extensions shown.
 After a build, Windows may still offer a newer feature version (for example 26H2), new Defender definitions, or ask
 for a restart. `verify_vm` reports these as pending; the kit does not install a feature upgrade.
 
+## Tests
+`powershell -NoProfile -ExecutionPolicy Bypass -File tests\Test-Kit.ps1` checks the logic in seconds. Real build
+tests are listed in [tests/BUILD-TESTS.md](tests/BUILD-TESTS.md).
+
 ## Security
 - `Register-Win11Tasks.ps1` lets you start a build with no UAC prompt. It locks the kit folder and `DataRoot` so
   that only administrators can change the scripts, settings, images and installers. **This is not a security

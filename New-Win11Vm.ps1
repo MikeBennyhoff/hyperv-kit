@@ -201,13 +201,9 @@ try {
     $osL = $os.DriveLetter
     if (-not (Test-Path "${osL}:\Windows")) { throw "No Windows folder on ${osL}: in the copied disk." }
 
-    $xml = Get-Content -Raw -Path (Join-Path $Kit 'unattend-template.xml')
-    if ($Workgroup) { $xml = [regex]::Replace($xml, '(?s)<!--DOMAIN-->.*?<!--/DOMAIN-->', '') }
-    $org = [Security.SecurityElement]::Escape($Cfg.OrganizationName)
-    $xml = $xml.Replace('__ORG__', $org).Replace('__COMPUTERNAME__', $VMName).Replace('__TIMEZONE__', $TimeZone).
-                Replace('__ODJBLOB__', $blob).Replace('__ADMINPW__', $adminPwEncoded).
-                Replace('__DOMAIN__', $Domain).Replace('__DOMAINUSER__', $DomainAdminUser).
-                Replace('__FWENABLED__', $(if ($Cfg.DisableFirewall) { 'false' } else { 'true' }))
+    $xml = Get-KitUnattend (Get-Content -Raw -Path (Join-Path $Kit 'unattend-template.xml')) -Workgroup $Workgroup -FirewallOff $Cfg.DisableFirewall -Values @{
+        ORG = $Cfg.OrganizationName; COMPUTERNAME = $VMName; TIMEZONE = $TimeZone; ODJBLOB = $blob; ADMINPW = $adminPwEncoded
+        DOMAIN = $Domain; DOMAINUSER = $DomainAdminUser }
     [void][xml]$xml   # throws if not well-formed
     New-Item -ItemType Directory -Path "${osL}:\Windows\Panther" -Force | Out-Null
     [IO.File]::WriteAllText("${osL}:\Windows\Panther\unattend.xml", $xml, (New-Object Text.UTF8Encoding($false)))

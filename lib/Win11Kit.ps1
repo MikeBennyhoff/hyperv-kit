@@ -171,6 +171,19 @@ function Initialize-UefiDisk([int]$DiskNumber) {
 
 # Newest finished base disk already on D: for this ISO + edition (no Catalog lookup, no download). $null if none.
 # Used by "VM first, patches after": the VM starts from it, the in-VM Windows Update loop closes the gap.
+# The unattend.xml for one VM. Workgroup drops the <!--DOMAIN--> blocks; __NAME__ comes from $Values.NAME.
+function Get-KitUnattend {
+    param([string]$Template, [hashtable]$Values, [bool]$Workgroup, [bool]$FirewallOff)
+    $xml = $Template
+    if ($Workgroup) { $xml = [regex]::Replace($xml, '(?s)<!--DOMAIN-->.*?<!--/DOMAIN-->', '') }
+    foreach ($k in $Values.Keys) {
+        $v = "$($Values[$k])"
+        if ($k -eq 'ORG') { $v = [Security.SecurityElement]::Escape($v) }
+        $xml = $xml.Replace("__${k}__", $v)
+    }
+    $xml.Replace('__FWENABLED__', $(if ($FirewallOff) { 'false' } else { 'true' }))
+}
+
 function Get-LatestWin11BaseDisk {
     param([string]$IsoPath, [string]$Edition, [string]$BaseRoot)
     if (-not (Test-Path $BaseRoot)) { return $null }

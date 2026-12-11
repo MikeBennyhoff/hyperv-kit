@@ -37,6 +37,9 @@ jobs:
           "OUT=$env:RUNNER_TEMP\out" >> $env:GITHUB_ENV
           "STAGE=$env:RUNNER_TEMP\stage" >> $env:GITHUB_ENV
       - uses: actions/checkout@v4
+      - name: Quick tests
+        shell: powershell
+        run: .\tests\Test-Kit.ps1
       # No password is stored: GitHub proves to Azure which repository and environment is running.
       - name: Sign in to Azure
         uses: azure/login@v3
