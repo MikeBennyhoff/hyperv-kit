@@ -1,0 +1,22 @@
+Windows Registry Editor Version 5.00
+
+; Lab VMs: Microsoft Defender real-time scanning off + all of C:\ excluded, set as POLICY.
+; Policy exclusions are honoured even with Tamper Protection on; the real-time policy may be ignored
+; while Tamper Protection is on (then the C:\ exclusion is what takes effect).
+; New-Win11Vm.ps1 imports this into the offline VM registry (HKLM\SOFTWARE is rewritten to the loaded hive).
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection]
+"DisableRealtimeMonitoring"=dword:00000001
+"DisableBehaviorMonitoring"=dword:00000001
+"DisableOnAccessProtection"=dword:00000001
+"DisableScanOnRealtimeEnable"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions]
+"Exclusions_Paths"=dword:00000001
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths]
+"C:\\"="0"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Spynet]
+"SubmitSamplesConsent"=dword:00000002
+"SpynetReporting"=dword:00000000

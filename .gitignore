@@ -1,0 +1,6 @@
+# your settings and saved sign-ins: never in git
+config.json
+secrets/
+requests/
+status/
+__pycache__/

@@ -1,0 +1,18 @@
+{
+  "standard": {
+    "about": "The usual lab VM: SSMS 22, PowerShell 7, Git, Notepad++.",
+    "apps": ["SSMS22", "PowerShell", "Git", "NotepadPP"]
+  },
+  "tools": {
+    "about": "Command-line tools only: PowerShell 7, Git, Notepad++.",
+    "apps": ["PowerShell", "Git", "NotepadPP"]
+  },
+  "ai": {
+    "about": "standard plus Claude and Claude Code, installed at first sign-in.",
+    "apps": ["SSMS22", "PowerShell", "Git", "NotepadPP", "Claude", "ClaudeCode"]
+  },
+  "bare": {
+    "about": "Windows only: patched, no apps, no first-sign-in step.",
+    "apps": []
+  }
+}

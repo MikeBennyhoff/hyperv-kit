@@ -1,0 +1,118 @@
+name: release
+
+# Builds the downloadable files from the source in this repository, signs them with Azure Artifact Signing and
+# creates a DRAFT release. It never runs on its own: Actions, release, Run workflow. A draft is visible only to
+# people who can write to this repository; it becomes public when someone chooses Publish release.
+# The job uses the "release" environment, so a reviewer approves each run before anything is signed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, three numbers (no leading v)
+        type: string
+        required: true
+        default: 1.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version and make the output folder
+        shell: pwsh
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "Give a version like 1.0.0, not '$env:VERSION'." }
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\out", "$env:RUNNER_TEMP\stage" | Out-Null
+          "OUT=$env:RUNNER_TEMP\out" >> $env:GITHUB_ENV
+          "STAGE=$env:RUNNER_TEMP\stage" >> $env:GITHUB_ENV
+      - uses: actions/checkout@v4
+      # No password is stored: GitHub proves to Azure which repository and environment is running.
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Copy the files to be released
+        shell: pwsh
+        run: |
+          git archive --format=zip -o "$env:RUNNER_TEMP\source.zip" HEAD
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\source.zip" -DestinationPath $env:STAGE
+          Remove-Item -LiteralPath "$env:STAGE\.github", "$env:STAGE\.gitattributes", "$env:STAGE\.gitignore" -Recurse -Force -ErrorAction SilentlyContinue
+          # A PowerShell signature is checked reliably with Windows line endings.
+          Get-ChildItem -LiteralPath $env:STAGE -Recurse -File -Include *.ps1, *.psm1, *.psd1 | ForEach-Object {
+            $b = [IO.File]::ReadAllText($_.FullName) -replace "`r?`n", "`r`n"
+            $bom = [IO.File]::ReadAllBytes($_.FullName)[0] -eq 0xEF
+            [IO.File]::WriteAllText($_.FullName, $b, [Text.UTF8Encoding]::new($bom -or ($b -match '[^\x00-\x7F]')))
+          }
+      - name: Sign the PowerShell files
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          files-folder: ${{ env.STAGE }}
+          files-folder-filter: ps1,psm1,psd1
+          files-folder-recurse: true
+      - name: Zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "$env:STAGE\*" -DestinationPath "$env:OUT\hyperv-kit-$env:VERSION.zip"
+      - name: The signatures verify in the zip that will be downloaded
+        shell: pwsh
+        run: |
+          $t = Join-Path $env:RUNNER_TEMP 'check'
+          Expand-Archive -LiteralPath "$env:OUT\hyperv-kit-$env:VERSION.zip" -DestinationPath $t
+          $files = @(Get-ChildItem -LiteralPath $t -Recurse -File -Include *.ps1, *.psm1, *.psd1)
+          if (-not $files.Count) { throw 'There is nothing to check.' }
+          foreach ($f in $files) {
+            $s = Get-AuthenticodeSignature -LiteralPath $f.FullName
+            if ($s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate) { throw "Not signed and timestamped: $($f.Name) ($($s.Status))" }
+            "Signed: $($f.Name) by $($s.SignerCertificate.Subject)"
+            $e = $null; [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$e)
+            if ($e) { throw "No longer parses: $($f.Name)" }
+          }
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $sums = Get-ChildItem -LiteralPath $env:OUT -File | ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name }
+          Set-Content -LiteralPath "$env:OUT\SHA256SUMS.txt" -Value $sums -Encoding ascii
+          $sums
+      - name: Record where the files were built
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ runner.temp }}/out/*
+      - name: Create the draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = Join-Path $env:RUNNER_TEMP 'notes.md'
+          $text = @(
+            "## Hyper-V Kit $env:VERSION",
+            '',
+            '**Signed** by Bennyhoff Products And Services LLC: the PowerShell scripts and modules in the zip.',
+            '',
+            'The Python and .cmd files cannot be signed.',
+            '',
+            'Windows may still warn on a new release until enough people have run it. Check a download against SHA256SUMS.txt.',
+            '',
+            "Built by GitHub Actions from commit $env:GITHUB_SHA."
+          )
+          Set-Content -LiteralPath $notes -Value $text -Encoding utf8
+          $assets = @(Get-ChildItem -LiteralPath $env:OUT -File | ForEach-Object FullName)
+          gh release create "v$env:VERSION" @assets --repo $env:GITHUB_REPOSITORY --draft --target $env:GITHUB_SHA --title "Hyper-V Kit $env:VERSION" --notes-file $notes
+          if ($LASTEXITCODE -ne 0) { throw 'The draft release was not created.' }

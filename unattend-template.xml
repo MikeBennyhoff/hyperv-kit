@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Windows 11 Pro answer file template. New-Win11Vm.ps1 fills the double-underscore placeholders
+  and writes the result to <VHDX>\Windows\Panther\unattend.xml. Never put real passwords here.
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+
+  <settings pass="specialize">
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <ComputerName>__COMPUTERNAME__</ComputerName>
+      <TimeZone>__TIMEZONE__</TimeZone>
+      <RegisteredOrganization>__ORG__</RegisteredOrganization>
+      <RegisteredOwner>__ORG__</RegisteredOwner>
+    </component>
+
+    <!--DOMAIN-->
+    <!-- Domain join with an offline-join blob from `djoin /provision ... /printblob`. No password in this file. -->
+    <component name="Microsoft-Windows-UnattendedJoin" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <Identification>
+        <Provisioning>
+          <AccountData>__ODJBLOB__</AccountData>
+        </Provisioning>
+      </Identification>
+    </component>
+    <!--/DOMAIN-->
+
+    <!-- Remote Desktop on, and its firewall rules open. -->
+    <component name="Microsoft-Windows-TerminalServices-LocalSessionManager" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <fDenyTSConnections>false</fDenyTSConnections>
+    </component>
+    <!-- Windows Firewall on/off for all three profiles (on, unless DisableFirewall in config.json). -->
+    <component name="Networking-MPSSVC-Svc" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <DomainProfile_EnableFirewall>__FWENABLED__</DomainProfile_EnableFirewall>
+      <PrivateProfile_EnableFirewall>__FWENABLED__</PrivateProfile_EnableFirewall>
+      <PublicProfile_EnableFirewall>__FWENABLED__</PublicProfile_EnableFirewall>
+      <FirewallGroups>
+        <FirewallGroup wcm:action="add" wcm:keyValue="RemoteDesktop">
+          <Active>true</Active>
+          <Group>Remote Desktop</Group>
+          <Profile>all</Profile>
+        </FirewallGroup>
+      </FirewallGroups>
+    </component>
+  </settings>
+
+  <settings pass="oobeSystem">
+    <component name="Microsoft-Windows-International-Core" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+
+    <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <HideLocalAccountScreen>true</HideLocalAccountScreen>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+      <UserAccounts>
+        <!-- Local admin. Password is base64(UTF-16LE(password + "Password")), the standard unattend encoding: obscured, NOT encrypted. -->
+        <LocalAccounts>
+          <LocalAccount wcm:action="add">
+            <Name>LocalAdmin</Name>
+            <DisplayName>Local Admin</DisplayName>
+            <Group>Administrators</Group>
+            <Password>
+              <Value>__ADMINPW__</Value>
+              <PlainText>false</PlainText>
+            </Password>
+          </LocalAccount>
+        </LocalAccounts>
+        <!--DOMAIN-->
+        <!-- Domain user added to the local Administrators group. -->
+        <DomainAccounts>
+          <DomainAccountList wcm:action="add">
+            <Domain>__DOMAIN__</Domain>
+            <DomainAccount wcm:action="add">
+              <Name>__DOMAINUSER__</Name>
+              <Group>Administrators</Group>
+            </DomainAccount>
+          </DomainAccountList>
+        </DomainAccounts>
+        <!--/DOMAIN-->
+      </UserAccounts>
+    </component>
+  </settings>
+</unattend>
